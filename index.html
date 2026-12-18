@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="canopy">
+  <title>Avian Ecomorphology &amp; Foraging Niche Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Canopy palette & tokens */
+      --background: #faf6ef;
+      --surface-container-low: #f0eae0;
+      --surface-container: #e8e0d2;
+      --surface-container-high: #ddd3c2;
+
+      --on-surface: #2a302b;
+      --on-surface-variant: #4a524b;
+
+      --outline: #737872;
+      --outline-variant: #cbc5b8;
+
+      --primary: #366948;
+      --on-primary: #ffffff;
+      --primary-container: #d8efe0;
+      --on-primary-container: #1f4d30;
+      --secondary: #5c635c;
+      --tertiary: #8f5822;
+      --tertiary-container: #f2d4a7;
+      --on-tertiary-container: #6e3f0c;
+      --error: #b83230;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #366948;
+      --data-2: #8f5822;
+      --data-3: #a85438;
+      --data-4: #4b6b78;
+      --data-5: #6b5344;
+      --data-context: #b5b0a3;
+
+      /* Fonts */
+      --font-headline: 'Literata', serif;
+      --font-body: 'Nunito Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-sm: 0.375rem;
+      --rounded-xs: 0.25rem;
+      --rounded-lg: 1rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --shadow-soft: 0 4px 20px rgb(42 48 43 / 0.06);
+      --shadow-soft-hover: 0 8px 28px rgb(42 48 43 / 0.09);
+      --border-soft: 1px solid rgb(203 197 184 / 0.65);
+      --focus-glow: 0 0 0 4px rgb(54 105 72 / 0.18);
+      --matrix-tint-low: rgb(54 105 72 / 0.12);
+      --matrix-tint-mid: rgb(54 105 72 / 0.28);
+      --matrix-tint-high: rgb(54 105 72 / 0.52);
+
+      /* 2. Shared foundation tokens */
+      --positive: #2d6a4f;
+      --warning: #8f5822;
+      --focus: #366948;
+
+      /* Dashboard type scale */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1260px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-glow);
+    }
+
+    /* Typography helpers */
+    .kicker {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: var(--label-size);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .page-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm) 0;
+    }
+    .page-lede {
+      font-family: var(--font-body);
+      font-size: var(--subhead-size);
+      color: var(--on-surface-variant);
+      max-width: 68ch;
+      margin: 0;
+      line-height: 1.55;
+    }
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .section-caption {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 62ch;
+    }
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+    .tabular {
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    /* Header & Lifestyle Almanac Strip */
+    .masthead {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .season-strip {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .season-strip-label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .season-cells {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .lifestyle-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      border: 0;
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .lifestyle-pill:hover {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .lifestyle-pill[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+    .lifestyle-pill .pill-count {
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+    }
+    .swatch-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: var(--rounded-full);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Canopy Cards */
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: 0;
+    }
+    .card.is-leaf-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .card.is-interactive {
+      box-shadow: var(--shadow-soft);
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .card.is-interactive:hover {
+      box-shadow: var(--shadow-soft-hover);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.625rem, 1.3rem + 0.9vw, 2.15rem);
+      line-height: 1.1;
+      font-variant-numeric: lining-nums tabular-nums;
+      margin: var(--space-xs) 0;
+    }
+    .kpi-caption {
+      font-size: 0.875rem;
+      color: var(--tertiary);
+      margin: 0;
+      font-weight: 600;
+    }
+    .card.is-leaf-highlight .mono-label,
+    .card.is-leaf-highlight .kpi-caption {
+      color: var(--on-primary-container);
+    }
+
+    /* Filter Toolbar */
+    .filter-bar {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(140px, 1fr)) auto;
+      gap: var(--space-md);
+      align-items: end;
+      box-shadow: var(--shadow-soft);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+    .input-control,
+    .select-control {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: var(--border-soft);
+      border-radius: var(--rounded);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      width: 100%;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .select-control {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    .input-control:hover,
+    .select-control:hover {
+      background-color: var(--surface-container-low);
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: var(--body-size);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+    }
+    .btn-secondary {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.875rem;
+    }
+    .btn-chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      min-height: 38px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 0;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .btn-chip:hover {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .btn-chip[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Main Analytical Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .axis-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      gap: var(--space-sm);
+      align-items: end;
+      margin-bottom: var(--space-md);
+    }
+    .checkbox-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-sm);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-pill input {
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    .chart-stage {
+      position: relative;
+      width: 100%;
+      min-height: 380px;
+      height: 400px;
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      border: var(--border-soft);
+    }
+    .chart-stage-compact {
+      position: relative;
+      width: 100%;
+      min-height: 320px;
+      height: 340px;
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      border: var(--border-soft);
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-md);
+      margin-top: var(--space-sm);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Inspector Panel */
+    .inspector-card {
+      container-type: inline-size;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .inspector-selectors {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .species-header-block {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border: var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .species-name-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .species-binomial {
+      font-family: var(--font-headline);
+      font-style: italic;
+      font-weight: 600;
+      font-size: var(--headline-size);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .eco-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-sm);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      font-weight: 500;
+    }
+    .eco-badge.is-green {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .eco-badge.is-neutral {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+
+    /* SVG Morphology Silhouette + Percentile Bars */
+    .morph-diagram-box {
+      background: var(--background);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      border: var(--border-soft);
+    }
+    .trait-bars-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .trait-row {
+      display: grid;
+      grid-template-columns: minmax(90px, 118px) minmax(0, 1fr) minmax(72px, auto);
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .trait-track {
+      position: relative;
+      height: 14px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-xs);
+      overflow: hidden;
+    }
+    .trait-fill-a {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      background: var(--data-1);
+      border-radius: var(--rounded-xs);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .trait-fill-b {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 5px;
+      background: var(--data-2);
+      border-radius: var(--rounded-xs);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .trait-median-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--on-surface);
+      opacity: 0.45;
+    }
+    .trait-vals {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+    .trait-val-b {
+      color: var(--tertiary);
+      margin-left: var(--space-xs);
+    }
+
+    /* Secondary Analytical Grid */
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    /* Lifestyle x Diet Matrix */
+    .matrix-scroll {
+      overflow-x: auto;
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--border-soft);
+      padding: var(--space-sm);
+    }
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+    .matrix-table th,
+    .matrix-table td {
+      padding: var(--space-xs) var(--space-sm);
+      text-align: center;
+      border-bottom: var(--border-soft);
+    }
+    .matrix-table th {
+      color: var(--secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .matrix-table th.row-head {
+      text-align: left;
+      color: var(--on-surface);
+    }
+    .matrix-cell-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      width: 100%;
+      min-height: 36px;
+      border: 0;
+      border-radius: var(--rounded-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .matrix-cell-btn:hover:not(:disabled) {
+      transform: scale(1.03);
+      outline: 2px solid var(--primary);
+    }
+    .matrix-cell-btn.is-zero {
+      background: transparent;
+      color: var(--outline);
+      font-weight: 400;
+      cursor: default;
+    }
+    .matrix-cell-btn.is-low { background: var(--matrix-tint-low); }
+    .matrix-cell-btn.is-mid { background: var(--matrix-tint-mid); }
+    .matrix-cell-btn.is-high {
+      background: var(--matrix-tint-high);
+      color: var(--on-primary);
+    }
+    .matrix-cell-btn.is-selected {
+      outline: 2px solid var(--tertiary);
+      outline-offset: 1px;
+    }
+
+    /* Full Reference Table */
+    .table-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .table-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .status-note {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--positive);
+      font-weight: 600;
+    }
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 520px;
+      overflow-y: auto;
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--border-soft);
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .data-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--secondary);
+      border-bottom: 2px solid var(--outline-variant);
+      padding: 0;
+      white-space: nowrap;
+    }
+    .sort-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-sm);
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-transform: inherit;
+      letter-spacing: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      cursor: pointer;
+    }
+    .sort-btn.is-num {
+      justify-content: flex-end;
+    }
+    .sort-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .sort-btn[aria-sort="ascending"],
+    .sort-btn[aria-sort="descending"] {
+      color: var(--primary);
+    }
+    .data-table tbody tr {
+      border-bottom: var(--border-soft);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .data-table tbody tr:hover {
+      background: var(--surface-container-low);
+    }
+    .data-table tbody tr.is-active-a {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .data-table tbody tr.is-active-b {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .data-table td {
+      padding: var(--space-sm);
+      font-size: 0.9rem;
+      vertical-align: middle;
+    }
+    .td-species {
+      font-family: var(--font-headline);
+      font-style: italic;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .td-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .td-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      white-space: nowrap;
+    }
+
+    /* Empty State */
+    .empty-state {
+      padding: var(--space-xl);
+      text-align: center;
+      background: var(--background);
+      border-radius: var(--rounded);
+      border: var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Footer */
+    .atlas-footer {
+      border-top: var(--border-soft);
+      padding-top: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+    .glossary-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Container queries */
+    @container (max-width: 440px) {
+      .inspector-selectors {
+        grid-template-columns: 1fr;
+      }
+      .trait-row {
+        grid-template-columns: minmax(80px, 100px) minmax(0, 1fr) auto;
+      }
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 980px) {
+      .workspace-grid,
+      .secondary-grid {
+        grid-template-columns: 1fr;
+      }
+      .filter-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .axis-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .filter-bar,
+      .axis-controls,
+      .atlas-footer {
+        grid-template-columns: 1fr;
+      }
+      .chart-stage {
+        min-height: 310px;
+        height: 320px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- 1. Header & Lifestyle Guild Strip -->
+    <header class="masthead">
+      <div>
+        <p class="kicker">Ornithological Trait Almanac &middot; 103 Species</p>
+        <h1 class="page-title">Avian Ecomorphology &amp; Foraging Niche Explorer</h1>
+        <p class="page-lede">
+          Explore seven morphological measurements—culmen length, beak width and depth, tarsus length, wing length, hand-wing index, and body mass—alongside primary lifestyle, diet, and foraging niche across 103 wetland and waterbird species.
+        </p>
+      </div>
+
+      <section class="season-strip" aria-label="Primary lifestyle quick filter">
+        <div class="season-strip-label">
+          <span class="mono-label">Primary Lifestyle</span>
+        </div>
+        <div class="season-cells" id="lifestyle-strip"></div>
+      </section>
+    </header>
+
+    <!-- 2. Top KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Summary statistics for filtered species">
+      <article class="card kpi-card is-leaf-highlight">
+        <span class="mono-label">Matched Species</span>
+        <div class="kpi-value" id="kpi-count">103</div>
+        <p class="kpi-caption" id="kpi-count-cap">103 of 103 species &middot; 13 niches</p>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="mono-label">Median Body Mass</span>
+        <div class="kpi-value" id="kpi-mass">325.6 g</div>
+        <p class="kpi-caption" id="kpi-mass-cap">10.9 g – 9,512.1 g span</p>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="mono-label">Mean Hand-Wing Index</span>
+        <div class="kpi-value" id="kpi-hwi">43.5</div>
+        <p class="kpi-caption" id="kpi-hwi-cap">Peak: Sternula albifrons (69.8)</p>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="mono-label">Mean Culmen / Tarsus</span>
+        <div class="kpi-value" id="kpi-morph">67.1 / 65.5 mm</div>
+        <p class="kpi-caption" id="kpi-morph-cap">Longest bill: Pelecanus crispus (414 mm)</p>
+      </article>
+    </section>
+
+    <!-- 3. Filter & Search Bar -->
+    <section class="filter-bar" aria-label="Dataset filters">
+      <div class="field-group">
+        <label class="field-label" for="search-input">Search species</label>
+        <input type="search" id="search-input" class="input-control" placeholder="e.g. Ardea, Anas, Pelecanus" oninput="handleFilterChange()">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="diet-select">Main diet</label>
+        <select id="diet-select" class="select-control" onchange="handleFilterChange()">
+          <option value="ALL">All diets (5)</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="niche-select">Foraging niche</label>
+        <select id="niche-select" class="select-control" onchange="handleFilterChange()">
+          <option value="ALL">All niches (13)</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="mass-select">Body mass tier</label>
+        <select id="mass-select" class="select-control" onchange="handleFilterChange()">
+          <option value="ALL">All sizes</option>
+          <option value="SMALL">Small (&lt; 100 g)</option>
+          <option value="MEDIUM">Medium (100–500 g)</option>
+          <option value="LARGE">Large (500–2,000 g)</option>
+          <option value="GIANT">Giant (&gt; 2,000 g)</option>
+        </select>
+      </div>
+
+      <button type="button" id="btn-reset" class="btn btn-secondary" onclick="resetAllFilters()">
+        <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+        Reset filters
+      </button>
+    </section>
+
+    <!-- 4. Primary Analytical Workspace: Trait Scatter + Species Profile Inspector -->
+    <section class="workspace-grid">
+      <!-- Left: Interactive Ecomorphological Scatter -->
+      <article class="card is-interactive">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-heading">Ecomorphological Trait Space</h2>
+            <p class="section-caption">Click any plotted species to inspect its morphology profile and percentile rank.</p>
+          </div>
+          <span class="mono-label" id="scatter-active-count">103 plotted</span>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Morphological relationship presets">
+          <button type="button" class="btn-chip" id="preset-wading" aria-pressed="true" onclick="applyScatterPreset('wading')">Wading vs. Probing</button>
+          <button type="button" class="btn-chip" id="preset-flight" aria-pressed="false" onclick="applyScatterPreset('flight')">Wing &amp; Dispersal</button>
+          <button type="button" class="btn-chip" id="preset-mass" aria-pressed="false" onclick="applyScatterPreset('mass')">Mass Allometry</button>
+          <button type="button" class="btn-chip" id="preset-beak" aria-pressed="false" onclick="applyScatterPreset('beak')">Beak Geometry</button>
+        </div>
+
+        <div class="axis-controls">
+          <div class="field-group">
+            <label class="field-label" for="x-axis-select">X-axis trait</label>
+            <select id="x-axis-select" class="select-control" onchange="handleAxisChange()"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="y-axis-select">Y-axis trait</label>
+            <select id="y-axis-select" class="select-control" onchange="handleAxisChange()"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="color-by-select">Color points by</label>
+            <select id="color-by-select" class="select-control" onchange="handleAxisChange()">
+              <option value="lifestyle">Primary lifestyle</option>
+              <option value="diet">Main diet</option>
+            </select>
+          </div>
+          <label class="checkbox-pill" for="log-scale-toggle">
+            <input type="checkbox" id="log-scale-toggle" onchange="handleAxisChange()">
+            <span>Log&#x2081;&#x2080; axes</span>
+          </label>
+        </div>
+
+        <div class="chart-stage">
+          <canvas id="scatter-canvas" aria-label="Interactive scatter plot of avian morphological traits"></canvas>
+        </div>
+
+        <div class="chart-legend" id="scatter-legend" aria-label="Scatter color legend"></div>
+      </article>
+
+      <!-- Right: Species Morphology Inspector & Comparison -->
+      <aside class="card is-interactive inspector-card" aria-label="Species morphology inspector">
+        <div class="panel-header" style="margin-bottom: 0;">
+          <div>
+            <h2 class="section-heading">Species Profile &amp; Comparison</h2>
+            <p class="section-caption">Normalized trait bars relative to the full 103-species range (tick marks dataset median).</p>
+          </div>
+        </div>
+
+        <div class="inspector-selectors">
+          <div class="field-group">
+            <label class="field-label" for="species-a-select">Focal species (A)</label>
+            <select id="species-a-select" class="select-control" onchange="handleInspectorChange()"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="species-b-select">Compare with (B)</label>
+            <select id="species-b-select" class="select-control" onchange="handleInspectorChange()">
+              <option value="">None (single profile)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="species-header-block">
+          <div class="species-name-row">
+            <h3 class="species-binomial" id="insp-name-a">Mycteria leucocephala</h3>
+            <span class="mono-label tabular" id="insp-mass-a">3,180.0 g</span>
+          </div>
+          <div class="badge-row" id="insp-badges-a"></div>
+          <div id="insp-compare-summary" class="mono-label" style="color: var(--tertiary);"></div>
+        </div>
+
+        <!-- Proportional Beak & Limb Silhouette Schematic -->
+        <div class="morph-diagram-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: var(--space-xs);">
+            <span class="mono-label">Beak Aspect &amp; Culmen-Tarsus Ratio</span>
+            <span class="mono-label" id="schematic-ratio-label">Culmen 1.14&times; Tarsus</span>
+          </div>
+          <svg id="morph-schematic" viewBox="0 0 360 112" width="100%" height="112" role="img" aria-label="Scaled schematic comparing bill profile and tarsus-to-culmen ratio">
+          </svg>
+        </div>
+
+        <!-- 7 Trait Percentile Bars -->
+        <div class="trait-bars-list" id="trait-bars-container"></div>
+      </aside>
+    </section>
+
+    <!-- 5. Secondary Breakdown: Niche Guild Averages + Lifestyle x Diet Partitioning -->
+    <section class="secondary-grid">
+      <article class="card is-interactive">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-heading">Foraging Niche Guilds</h2>
+            <p class="section-caption">Click any niche bar to filter the dashboard to that ecological guild.</p>
+          </div>
+          <div class="field-group" style="min-width: 170px;">
+            <label class="field-label" for="niche-metric-select">Bar metric</label>
+            <select id="niche-metric-select" class="select-control" onchange="renderNicheChart()">
+              <option value="count">Species count</option>
+              <option value="Mass">Mean body mass (g)</option>
+              <option value="HandWingIndex">Mean hand-wing index</option>
+              <option value="BeakLength">Mean culmen length (mm)</option>
+              <option value="TarsusLength">Mean tarsus length (mm)</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-stage-compact">
+          <canvas id="niche-canvas" aria-label="Horizontal bar chart of foraging niches"></canvas>
+        </div>
+      </article>
+
+      <article class="card is-interactive">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-heading">Lifestyle &times; Diet Partitioning</h2>
+            <p class="section-caption">Species counts across all 103 records. Click a cell to filter by both traits.</p>
+          </div>
+        </div>
+        <div class="matrix-scroll" id="matrix-container"></div>
+        <p class="mono-label" style="margin: var(--space-sm) 0 0 0; color: var(--on-surface-variant);">
+          Click active cell again or press Reset filters to clear matrix selection.
+        </p>
+      </article>
+    </section>
+
+    <!-- 6. Complete Sortable Species Reference Table -->
+    <section class="card">
+      <div class="table-header-bar">
+        <div>
+          <h2 class="section-heading" id="table-heading">Species Reference Table (103)</h2>
+          <p class="section-caption">Click any column header to sort; click a row to load into Focal Species (A), or hold Shift+click to set Comparison (B).</p>
+        </div>
+        <div class="table-actions">
+          <span class="status-note" id="copy-status" role="status" aria-live="polite"></span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-csv" onclick="copyFilteredCSV()">
+            <i data-lucide="copy" width="15" height="15" aria-hidden="true"></i>
+            Copy filtered CSV
+          </button>
+        </div>
+      </div>
+
+      <div id="table-empty-state" class="empty-state" hidden>
+        <p style="margin: 0; font-weight: 700;">No species match the active filter combination.</p>
+        <p style="margin: 0; color: var(--on-surface-variant);">Try clearing the search query or widening the lifestyle, diet, or niche filters.</p>
+        <button type="button" class="btn btn-primary" onclick="resetAllFilters()">Reset all filters</button>
+      </div>
+
+      <div class="table-scroll" id="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th><button type="button" class="sort-btn" data-col="Species" aria-sort="ascending" onclick="sortTable('Species')"><span>Species</span><span class="sort-ind">&uarr;</span></button></th>
+              <th><button type="button" class="sort-btn is-num" data-col="Mass" aria-sort="none" onclick="sortTable('Mass')"><span>Mass (g)</span><span class="sort-ind"></span></button></th>
+              <th><button type="button" class="sort-btn is-num" data-col="BeakLength" aria-sort="none" onclick="sortTable('BeakLength')"><span>Culmen (mm)</span><span class="sort-ind"></span></button></th>
+              <th><button type="button" class="sort-btn is-num" data-col="BeakWidth" aria-sort="none" onclick="sortTable('BeakWidth')"><span>Beak W</span><span class="sort-ind"></span></button></th>
+              <th><button type="button" class="sort-btn is-num" data-col="BeakDepth" aria-sort="none" onclick="sortTable('BeakDepth')"><span>Beak D</span><span class="sort-ind"></span></button></th>
+              <th><button type="button" class="sort-btn is-num" data-col="TarsusLength" aria-sort="none" onclick="sortTable('TarsusLength')"><span>Tarsus (mm)</span><span class="sort-ind"></span></button></th>
+              <th><button type="button" class="sort-btn is-num" data-col="WingLength" aria-sort="none" onclick="sortTable('WingLength')"><span>Wing (mm)</span><span class="sort-ind"></span></button></th>
+              <th><button type="button" class="sort-btn is-num" data-col="HandWingIndex" aria-sort="none" onclick="sortTable('HandWingIndex')"><span>HWI</span><span class="sort-ind"></span></button></th>
+              <th><button type="button" class="sort-btn" data-col="PrimaryLifestyle" aria-sort="none" onclick="sortTable('PrimaryLifestyle')"><span>Lifestyle</span><span class="sort-ind"></span></button></th>
+              <th><button type="button" class="sort-btn" data-col="MainDiet" aria-sort="none" onclick="sortTable('MainDiet')"><span>Main Diet</span><span class="sort-ind"></span></button></th>
+              <th><button type="button" class="sort-btn" data-col="MainNiche" aria-sort="none" onclick="sortTable('MainNiche')"><span>Foraging Niche</span><span class="sort-ind"></span></button></th>
+            </tr>
+          </thead>
+          <tbody id="species-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. Source & Trait Glossary Footer -->
+    <footer class="atlas-footer">
+      <div>
+        <p class="mono-label" style="margin: 0 0 var(--space-xs) 0;">Data Source &amp; Scope</p>
+        <p style="margin: 0;">
+          Compiled directly from <strong>Species.docx</strong> (103 wetland and waterbird species; 7 continuous morphological traits and 3 ecological classifications, zero imputed values).
+        </p>
+      </div>
+      <div>
+        <p class="mono-label" style="margin: 0 0 var(--space-xs) 0;">Morphological Key</p>
+        <ul class="glossary-list">
+          <li><strong>Culmen (mm):</strong> Bill length measured along the upper ridge from tip to feathering/skull base.</li>
+          <li><strong>Tarsus (mm):</strong> Length of the tarsometatarsus bone, indexing wading reach and perching posture.</li>
+          <li><strong>Hand-Wing Index (HWI):</strong> Wing aspect proxy quantifying wing pointedness and flight dispersal capacity.</li>
+        </ul>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const RAW_SPECIES = [
+      { Species: `Acrocephalus dumetorum`, BeakLength: 16.4, BeakWidth: 3.6, BeakDepth: 3.1, TarsusLength: 22.3, WingLength: 62.1, HandWingIndex: 20.4, Mass: 11.2, PrimaryLifestyle: `Insessorial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Glean Elevated niche` },
+      { Species: `Acrocephalus melanopogon`, BeakLength: 12.7, BeakWidth: 2.6, BeakDepth: 2.5, TarsusLength: 19, WingLength: 56.7, HandWingIndex: 19.3, Mass: 10.9, PrimaryLifestyle: `Insessorial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Glean Elevated niche` },
+      { Species: `Acrocephalus stentoreus`, BeakLength: 24.6, BeakWidth: 4.4, BeakDepth: 4.6, TarsusLength: 27.3, WingLength: 80.1, HandWingIndex: 22.6, Mass: 24.2, PrimaryLifestyle: `Insessorial`, MainDiet: `Invertebrates`, MainNiche: `Generalist` },
+      { Species: `Actitis hypoleucos`, BeakLength: 30.1, BeakWidth: 3.1, BeakDepth: 4, TarsusLength: 22.4, WingLength: 109.9, HandWingIndex: 48, Mass: 48, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Alcedo atthis`, BeakLength: 42.2, BeakWidth: 5.7, BeakDepth: 7.4, TarsusLength: 9.9, WingLength: 73.3, HandWingIndex: 26.9, Mass: 31.1, PrimaryLifestyle: `Insessorial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Perch niche` },
+      { Species: `Amaurornis phoenicurus`, BeakLength: 37.1, BeakWidth: 4.4, BeakDepth: 8.8, TarsusLength: 50.8, WingLength: 147, HandWingIndex: 23.2, Mass: 180, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Generalist` },
+      { Species: `Anas acuta`, BeakLength: 48.1, BeakWidth: 14.5, BeakDepth: 14.8, TarsusLength: 36.9, WingLength: 256.7, HandWingIndex: 57.8, Mass: 944.6, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Anas crecca`, BeakLength: 36.2, BeakWidth: 11.8, BeakDepth: 11.4, TarsusLength: 26.4, WingLength: 178.8, HandWingIndex: 53.1, Mass: 341.9, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Anas platyrhynchos`, BeakLength: 58.5, BeakWidth: 20.8, BeakDepth: 17.8, TarsusLength: 40.6, WingLength: 263.4, HandWingIndex: 50.7, Mass: 843.4, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Anas poecilorhyncha`, BeakLength: 61.9, BeakWidth: 21.1, BeakDepth: 15.6, TarsusLength: 43.5, WingLength: 272, HandWingIndex: 46.6, Mass: 1000, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Plants Aquatic Surface niche` },
+      { Species: `Anastomus oscitans`, BeakLength: 156.7, BeakWidth: 21.5, BeakDepth: 37.7, TarsusLength: 137.7, WingLength: 397, HandWingIndex: 40.2, Mass: 1590, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Anhinga melanogaster`, BeakLength: 88, BeakWidth: 10.4, BeakDepth: 13.8, TarsusLength: 41.9, WingLength: 342.2, HandWingIndex: 39.2, Mass: 1480.1, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Dive niche` },
+      { Species: `Anser anser`, BeakLength: 61.2, BeakWidth: 22.5, BeakDepth: 21.6, TarsusLength: 76.2, WingLength: 435.7, HandWingIndex: 47.2, Mass: 3302.4, PrimaryLifestyle: `Terrestrial`, MainDiet: `Terrestrial plants`, MainNiche: `Plants Ground niche` },
+      { Species: `Anser indicus`, BeakLength: 49.9, BeakWidth: 19.8, BeakDepth: 14, TarsusLength: 70.8, WingLength: 437.8, HandWingIndex: 50.3, Mass: 2212.6, PrimaryLifestyle: `Terrestrial`, MainDiet: `Terrestrial plants`, MainNiche: `Plants Ground niche` },
+      { Species: `Grus virgo`, BeakLength: 69.9, BeakWidth: 10.5, BeakDepth: 12.2, TarsusLength: 181.2, WingLength: 484.8, HandWingIndex: 45.5, Mass: 2417, PrimaryLifestyle: `Terrestrial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Ardea alba`, BeakLength: 126.3, BeakWidth: 12, BeakDepth: 18.1, TarsusLength: 141.6, WingLength: 378.8, HandWingIndex: 32.1, Mass: 871.3, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Generalist` },
+      { Species: `Ardea cinerea`, BeakLength: 138.9, BeakWidth: 18.7, BeakDepth: 25.4, TarsusLength: 137.9, WingLength: 441, HandWingIndex: 34.6, Mass: 1443, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Ardea intermedia`, BeakLength: 81.5, BeakWidth: 10.5, BeakDepth: 14, TarsusLength: 105.3, WingLength: 298.8, HandWingIndex: 30.3, Mass: 458.8, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Ardea purpurea`, BeakLength: 125.9, BeakWidth: 13.6, BeakDepth: 19.6, TarsusLength: 117.5, WingLength: 349.7, HandWingIndex: 33.9, Mass: 1064.5, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Ardeola grayii`, BeakLength: 72.4, BeakWidth: 9.3, BeakDepth: 12.1, TarsusLength: 57.3, WingLength: 207.4, HandWingIndex: 28.7, Mass: 253, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Aythya ferina`, BeakLength: 50.5, BeakWidth: 17.9, BeakDepth: 13.7, TarsusLength: 35, WingLength: 208.6, HandWingIndex: 50.1, Mass: 823, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Aythya fuligula`, BeakLength: 43.9, BeakWidth: 19.5, BeakDepth: 13.2, TarsusLength: 31.3, WingLength: 196.9, HandWingIndex: 50.1, Mass: 701.2, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Aythya nyroca`, BeakLength: 41.2, BeakWidth: 18.4, BeakDepth: 12.5, TarsusLength: 28.6, WingLength: 182.5, HandWingIndex: 48.9, Mass: 574, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Ardea coromanda`, BeakLength: 63.3, BeakWidth: 8.6, BeakDepth: 11.5, TarsusLength: 76.8, WingLength: 244.4, HandWingIndex: 29.9, Mass: 366, PrimaryLifestyle: `Terrestrial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Burhinus indicus`, BeakLength: 41.5, BeakWidth: 8, BeakDepth: 9.3, TarsusLength: 73.2, WingLength: 204.2, HandWingIndex: 46.7, Mass: 307, PrimaryLifestyle: `Terrestrial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Glean Ground niche` },
+      { Species: `Butorides atricapilla`, BeakLength: 70.3, BeakWidth: 9.2, BeakDepth: 11.3, TarsusLength: 47, WingLength: 173.9, HandWingIndex: 28.7, Mass: 201.5, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Generalist` },
+      { Species: `Calidris ferruginea`, BeakLength: 38.5, BeakWidth: 3.2, BeakDepth: 4.3, TarsusLength: 29.1, WingLength: 129, HandWingIndex: 54.9, Mass: 58.1, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Calidris minuta`, BeakLength: 20.4, BeakWidth: 2.5, BeakDepth: 3.3, TarsusLength: 21.5, WingLength: 93.2, HandWingIndex: 50.6, Mass: 21.1, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Calidris pugnax`, BeakLength: 37.6, BeakWidth: 3.8, BeakDepth: 5.1, TarsusLength: 42.9, WingLength: 163.7, HandWingIndex: 51, Mass: 131.7, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Calidris temminckii`, BeakLength: 19, BeakWidth: 2.3, BeakDepth: 3.1, TarsusLength: 17.8, WingLength: 96.7, HandWingIndex: 50, Mass: 23, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Ceryle rudis`, BeakLength: 64.2, BeakWidth: 9.1, BeakDepth: 11.6, TarsusLength: 11, WingLength: 136.2, HandWingIndex: 34.5, Mass: 84.4, PrimaryLifestyle: `Insessorial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Perch niche` },
+      { Species: `Anarhynchus alexandrinus`, BeakLength: 16.3, BeakWidth: 3.1, BeakDepth: 3.1, TarsusLength: 26.5, WingLength: 106.2, HandWingIndex: 55, Mass: 42.3, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Thinornis dubius`, BeakLength: 16.1, BeakWidth: 2.6, BeakDepth: 3.1, TarsusLength: 23.2, WingLength: 114.8, HandWingIndex: 51, Mass: 38.7, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Chlidonias hybrida`, BeakLength: 35, BeakWidth: 4.3, BeakDepth: 7.5, TarsusLength: 23, WingLength: 231.8, HandWingIndex: 63.6, Mass: 83.7, PrimaryLifestyle: `Aerial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Air niche` },
+      { Species: `Chroicocephalus brunnicephalus`, BeakLength: 47.4, BeakWidth: 5.6, BeakDepth: 11.1, TarsusLength: 49.5, WingLength: 333.9, HandWingIndex: 44.9, Mass: 569.3, PrimaryLifestyle: `Generalist`, MainDiet: `Aquatic prey`, MainNiche: `Generalist` },
+      { Species: `Chroicocephalus genei`, BeakLength: 52.1, BeakWidth: 5, BeakDepth: 9.4, TarsusLength: 49.4, WingLength: 300.8, HandWingIndex: 56.9, Mass: 281, PrimaryLifestyle: `Generalist`, MainDiet: `Aquatic prey`, MainNiche: `Generalist` },
+      { Species: `Chroicocephalus ridibundus`, BeakLength: 43.4, BeakWidth: 4, BeakDepth: 7.9, TarsusLength: 41.4, WingLength: 291.2, HandWingIndex: 58.6, Mass: 284, PrimaryLifestyle: `Generalist`, MainDiet: `Aquatic prey`, MainNiche: `Generalist` },
+      { Species: `Ciconia ciconia`, BeakLength: 189.1, BeakWidth: 23.5, BeakDepth: 33.1, TarsusLength: 217.2, WingLength: 565.6, HandWingIndex: 45.9, Mass: 3445.8, PrimaryLifestyle: `Terrestrial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Ciconia episcopus`, BeakLength: 150.8, BeakWidth: 17.6, BeakDepth: 27.7, TarsusLength: 158, WingLength: 465.9, HandWingIndex: 38, Mass: 2061, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Ciconia nigra`, BeakLength: 184.5, BeakWidth: 16.6, BeakDepth: 27.4, TarsusLength: 192.6, WingLength: 529.5, HandWingIndex: 43.1, Mass: 2926, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Dendrocygna javanica`, BeakLength: 43.5, BeakWidth: 15.7, BeakDepth: 13.1, TarsusLength: 41.6, WingLength: 193.8, HandWingIndex: 32.9, Mass: 519.6, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Egretta garzetta`, BeakLength: 94.6, BeakWidth: 8.9, BeakDepth: 11.3, TarsusLength: 98.8, WingLength: 252.5, HandWingIndex: 33.1, Mass: 312, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Esacus recurvirostris`, BeakLength: 75.4, BeakWidth: 10.3, BeakDepth: 15.4, TarsusLength: 85.5, WingLength: 256.5, HandWingIndex: 45, Mass: 790, PrimaryLifestyle: `Terrestrial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Glean Ground niche` },
+      { Species: `Fulica atra`, BeakLength: 37.7, BeakWidth: 5.6, BeakDepth: 10.5, TarsusLength: 57, WingLength: 198.2, HandWingIndex: 39.6, Mass: 717.1, PrimaryLifestyle: `Generalist`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Gallicrex cinerea`, BeakLength: 42.8, BeakWidth: 5.8, BeakDepth: 9.5, TarsusLength: 64.4, WingLength: 185.9, HandWingIndex: 31.6, Mass: 390.4, PrimaryLifestyle: `Terrestrial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Gallinago gallinago`, BeakLength: 69.7, BeakWidth: 4.6, BeakDepth: 6, TarsusLength: 30, WingLength: 127.9, HandWingIndex: 44.3, Mass: 112.9, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Gelochelidon nilotica`, BeakLength: 43.9, BeakWidth: 6.2, BeakDepth: 11.2, TarsusLength: 31.9, WingLength: 307.7, HandWingIndex: 65.8, Mass: 218.3, PrimaryLifestyle: `Aerial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Glareola lactea`, BeakLength: 13.1, BeakWidth: 4.2, BeakDepth: 4.4, TarsusLength: 21, WingLength: 146.6, HandWingIndex: 61.4, Mass: 39.8, PrimaryLifestyle: `Aerial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Aerial Screening niche` },
+      { Species: `Halcyon smyrnensis`, BeakLength: 59.8, BeakWidth: 13.7, BeakDepth: 14.3, TarsusLength: 15, WingLength: 113.2, HandWingIndex: 21.7, Mass: 91.4, PrimaryLifestyle: `Insessorial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Himantopus himantopus`, BeakLength: 64.7, BeakWidth: 4.3, BeakDepth: 4.6, TarsusLength: 115.8, WingLength: 225.6, HandWingIndex: 52.2, Mass: 176.8, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Hydrophasianus chirurgus`, BeakLength: 32.8, BeakWidth: 4.2, BeakDepth: 5.5, TarsusLength: 52.9, WingLength: 194.4, HandWingIndex: 40.9, Mass: 160, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Hydroprogne caspia`, BeakLength: 78.7, BeakWidth: 10.4, BeakDepth: 19.2, TarsusLength: 42.6, WingLength: 410.7, HandWingIndex: 65.1, Mass: 655, PrimaryLifestyle: `Aerial`, MainDiet: `Aquatic prey`, MainNiche: `Generalist` },
+      { Species: `Ichthyaetus ichthyaetus`, BeakLength: 73, BeakWidth: 8.9, BeakDepth: 19.5, TarsusLength: 71.5, WingLength: 470.8, HandWingIndex: 54.7, Mass: 1378.8, PrimaryLifestyle: `Generalist`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Botaurus cinnamomeus`, BeakLength: 58.7, BeakWidth: 6.6, BeakDepth: 10.6, TarsusLength: 46.9, WingLength: 144.3, HandWingIndex: 25.6, Mass: 126.5, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Botaurus flavicollis`, BeakLength: 87.5, BeakWidth: 9.3, BeakDepth: 13.1, TarsusLength: 64.8, WingLength: 201.2, HandWingIndex: 30.4, Mass: 321, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Botaurus sinensis`, BeakLength: 62.4, BeakWidth: 6, BeakDepth: 8.2, TarsusLength: 42.4, WingLength: 129.4, HandWingIndex: 31, Mass: 94.3, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Limosa limosa`, BeakLength: 113.5, BeakWidth: 6, BeakDepth: 10, TarsusLength: 78, WingLength: 215.6, HandWingIndex: 51.5, Mass: 288.4, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Mareca penelope`, BeakLength: 38.5, BeakWidth: 15.5, BeakDepth: 12.4, TarsusLength: 35.5, WingLength: 250.6, HandWingIndex: 57.2, Mass: 770, PrimaryLifestyle: `Terrestrial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Mareca strepera`, BeakLength: 48.7, BeakWidth: 16.5, BeakDepth: 13.7, TarsusLength: 36.5, WingLength: 251.3, HandWingIndex: 54.8, Mass: 915.6, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Plants Aquatic Surface niche` },
+      { Species: `Metopidius indicus`, BeakLength: 34.3, BeakWidth: 4.6, BeakDepth: 7.7, TarsusLength: 67.8, WingLength: 161.4, HandWingIndex: 32, Mass: 155, PrimaryLifestyle: `Terrestrial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Microcarbo niger`, BeakLength: 34.6, BeakWidth: 7.2, BeakDepth: 11.3, TarsusLength: 36, WingLength: 196.4, HandWingIndex: 33.3, Mass: 427, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Dive niche` },
+      { Species: `Motacilla alba`, BeakLength: 16.1, BeakWidth: 3.4, BeakDepth: 3.5, TarsusLength: 23.4, WingLength: 87, HandWingIndex: 31.4, Mass: 23.9, PrimaryLifestyle: `Terrestrial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Glean Ground niche` },
+      { Species: `Motacilla cinerea`, BeakLength: 17.4, BeakWidth: 3.1, BeakDepth: 3, TarsusLength: 18.2, WingLength: 82.8, HandWingIndex: 34.6, Mass: 17.2, PrimaryLifestyle: `Terrestrial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Glean Ground niche` },
+      { Species: `Motacilla citreola`, BeakLength: 16.2, BeakWidth: 3.2, BeakDepth: 3.5, TarsusLength: 25.3, WingLength: 85.5, HandWingIndex: 28.2, Mass: 19.1, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Motacilla flava`, BeakLength: 16, BeakWidth: 3.2, BeakDepth: 3.5, TarsusLength: 23.1, WingLength: 79.5, HandWingIndex: 31.1, Mass: 17.7, PrimaryLifestyle: `Terrestrial`, MainDiet: `Invertebrates`, MainNiche: `Generalist` },
+      { Species: `Motacilla maderaspatensis`, BeakLength: 18.8, BeakWidth: 3.7, BeakDepth: 4.1, TarsusLength: 25.8, WingLength: 97.1, HandWingIndex: 25.6, Mass: 30.5, PrimaryLifestyle: `Terrestrial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Glean Ground niche` },
+      { Species: `Mycteria leucocephala`, BeakLength: 254.2, BeakWidth: 37.5, BeakDepth: 46, TarsusLength: 222.2, WingLength: 474.2, HandWingIndex: 41.1, Mass: 3180, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Netta rufina`, BeakLength: 49.9, BeakWidth: 21.1, BeakDepth: 14.9, TarsusLength: 37.2, WingLength: 258.3, HandWingIndex: 47.5, Mass: 1118, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Nettapus coromandelianus`, BeakLength: 26.6, BeakWidth: 11.1, BeakDepth: 10.2, TarsusLength: 23.6, WingLength: 158.5, HandWingIndex: 43.9, Mass: 391.3, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Plants Aquatic Surface niche` },
+      { Species: `Nycticorax nycticorax`, BeakLength: 80.5, BeakWidth: 12.1, BeakDepth: 18.6, TarsusLength: 69.2, WingLength: 285.7, HandWingIndex: 33.1, Mass: 810, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Pandion haliaetus`, BeakLength: 47, BeakWidth: 17.3, BeakDepth: 19.6, TarsusLength: 49.8, WingLength: 468.4, HandWingIndex: 44.9, Mass: 1483.2, PrimaryLifestyle: `Aerial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Air niche` },
+      { Species: `Pelecanus crispus`, BeakLength: 414, BeakWidth: 50.6, BeakDepth: 48.5, TarsusLength: 115.2, WingLength: 687, HandWingIndex: 43.3, Mass: 9512.1, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Surface niche` },
+      { Species: `Pelecanus onocrotalus`, BeakLength: 359, BeakWidth: 54.4, BeakDepth: 49.1, TarsusLength: 128.5, WingLength: 646.4, HandWingIndex: 42.1, Mass: 9322.3, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Surface niche` },
+      { Species: `Phalacrocorax carbo`, BeakLength: 82.7, BeakWidth: 13.2, BeakDepth: 18.3, TarsusLength: 64.2, WingLength: 340.2, HandWingIndex: 37.1, Mass: 2529, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Dive niche` },
+      { Species: `Phalacrocorax fuscicollis`, BeakLength: 59.8, BeakWidth: 8.8, BeakDepth: 11.6, TarsusLength: 47, WingLength: 263.2, HandWingIndex: 38.3, Mass: 706, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Dive niche` },
+      { Species: `Phoeniconaias minor`, BeakLength: 98.9, BeakWidth: 27.5, BeakDepth: 35.2, TarsusLength: 190, WingLength: 318.4, HandWingIndex: 47.6, Mass: 1500, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic plants`, MainNiche: `Plants Aquatic Ground niche` },
+      { Species: `Phoenicopterus roseus`, BeakLength: 124.7, BeakWidth: 26, BeakDepth: 38.1, TarsusLength: 294.5, WingLength: 399, HandWingIndex: 41.6, Mass: 3031.6, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Platalea leucorodia`, BeakLength: 190.3, BeakWidth: 26.3, BeakDepth: 15.2, TarsusLength: 129, WingLength: 361.6, HandWingIndex: 40.4, Mass: 1868, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Plegadis falcinellus`, BeakLength: 117.2, BeakWidth: 10.4, BeakDepth: 13.9, TarsusLength: 86.4, WingLength: 274.8, HandWingIndex: 38.9, Mass: 626.6, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Podiceps cristatus`, BeakLength: 57.5, BeakWidth: 6.6, BeakDepth: 10.6, TarsusLength: 60.9, WingLength: 183.6, HandWingIndex: 42.9, Mass: 731, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Dive niche` },
+      { Species: `Porphyrio poliocephalus`, BeakLength: 56.2, BeakWidth: 9.4, BeakDepth: 21.3, TarsusLength: 79.9, WingLength: 234.9, HandWingIndex: 30.5, Mass: 773.9, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic plants`, MainNiche: `Plants Aquatic Ground niche` },
+      { Species: `Pseudibis papillosa`, BeakLength: 141.8, BeakWidth: 14.1, BeakDepth: 19, TarsusLength: 71.2, WingLength: 380.6, HandWingIndex: 36.5, Mass: 823, PrimaryLifestyle: `Terrestrial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Recurvirostra avosetta`, BeakLength: 83.7, BeakWidth: 6.4, BeakDepth: 4.7, TarsusLength: 86.9, WingLength: 217.9, HandWingIndex: 49.7, Mass: 304, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Rostratula benghalensis`, BeakLength: 52, BeakWidth: 4.3, BeakDepth: 6.7, TarsusLength: 44.4, WingLength: 127.6, HandWingIndex: 31.6, Mass: 121, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Sarkidiornis melanotos`, BeakLength: 49.4, BeakWidth: 22.1, BeakDepth: 18, TarsusLength: 53.2, WingLength: 321, HandWingIndex: 42.7, Mass: 2610, PrimaryLifestyle: `Generalist`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Spatula clypeata`, BeakLength: 68.8, BeakWidth: 18.6, BeakDepth: 18.7, TarsusLength: 33.8, WingLength: 226.4, HandWingIndex: 58, Mass: 612.6, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic prey`, MainNiche: `Generalist` },
+      { Species: `Spatula querquedula`, BeakLength: 39.2, BeakWidth: 13.8, BeakDepth: 12.5, TarsusLength: 26, WingLength: 188.2, HandWingIndex: 56.1, Mass: 325.6, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic plants`, MainNiche: `Generalist` },
+      { Species: `Sterna aurantia`, BeakLength: 43.5, BeakWidth: 5.6, BeakDepth: 10.4, TarsusLength: 20.3, WingLength: 262.2, HandWingIndex: 63, Mass: 209, PrimaryLifestyle: `Aerial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Plunge niche` },
+      { Species: `Sternula albifrons`, BeakLength: 33.5, BeakWidth: 3.2, BeakDepth: 5.8, TarsusLength: 15.4, WingLength: 169.6, HandWingIndex: 69.8, Mass: 57, PrimaryLifestyle: `Aerial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Plunge niche` },
+      { Species: `Tachybaptus ruficollis`, BeakLength: 23.9, BeakWidth: 4.4, BeakDepth: 6.7, TarsusLength: 35.4, WingLength: 100, HandWingIndex: 32.2, Mass: 169.4, PrimaryLifestyle: `Aquatic`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Dive niche` },
+      { Species: `Tadorna ferruginea`, BeakLength: 47, BeakWidth: 18.6, BeakDepth: 14.4, TarsusLength: 54.5, WingLength: 355.5, HandWingIndex: 48.5, Mass: 1235, PrimaryLifestyle: `Terrestrial`, MainDiet: `Omnivore`, MainNiche: `Generalist` },
+      { Species: `Tadorna tadorna`, BeakLength: 54.2, BeakWidth: 18.4, BeakDepth: 14.9, TarsusLength: 51.6, WingLength: 313.9, HandWingIndex: 51.8, Mass: 1146.8, PrimaryLifestyle: `Generalist`, MainDiet: `Aquatic prey`, MainNiche: `Generalist` },
+      { Species: `Threskiornis melanocephalus`, BeakLength: 158.1, BeakWidth: 16.6, BeakDepth: 24.6, TarsusLength: 103.6, WingLength: 349.9, HandWingIndex: 34.6, Mass: 1303, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Tringa erythropus`, BeakLength: 63, BeakWidth: 4.1, BeakDepth: 5.7, TarsusLength: 57.2, WingLength: 163.4, HandWingIndex: 50.8, Mass: 158, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Tringa glareola`, BeakLength: 32.5, BeakWidth: 2.9, BeakDepth: 3.9, TarsusLength: 35.1, WingLength: 124, HandWingIndex: 48.4, Mass: 62.1, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Tringa nebularia`, BeakLength: 63.6, BeakWidth: 4.1, BeakDepth: 6, TarsusLength: 58, WingLength: 185.4, HandWingIndex: 52.1, Mass: 187, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Tringa ochropus`, BeakLength: 37.4, BeakWidth: 2.7, BeakDepth: 4.1, TarsusLength: 32.9, WingLength: 137.8, HandWingIndex: 45.8, Mass: 71.4, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Tringa stagnatilis`, BeakLength: 42.5, BeakWidth: 3, BeakDepth: 3.6, TarsusLength: 49.9, WingLength: 133.4, HandWingIndex: 51.7, Mass: 77.5, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Tringa totanus`, BeakLength: 45.1, BeakWidth: 3.4, BeakDepth: 4.9, TarsusLength: 47.3, WingLength: 156.9, HandWingIndex: 47.2, Mass: 129, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Vanellus indicus`, BeakLength: 34.7, BeakWidth: 5.3, BeakDepth: 5.4, TarsusLength: 74.2, WingLength: 208.8, HandWingIndex: 43.2, Mass: 181, PrimaryLifestyle: `Terrestrial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Glean Ground niche` },
+      { Species: `Vanellus leucurus`, BeakLength: 33.5, BeakWidth: 4.1, BeakDepth: 5.1, TarsusLength: 70.5, WingLength: 171.4, HandWingIndex: 40.8, Mass: 132, PrimaryLifestyle: `Terrestrial`, MainDiet: `Aquatic prey`, MainNiche: `Aquatic Predator Ground niche` },
+      { Species: `Vanellus malabaricus`, BeakLength: 27.2, BeakWidth: 4.7, BeakDepth: 4.9, TarsusLength: 59.5, WingLength: 192.4, HandWingIndex: 47.9, Mass: 140, PrimaryLifestyle: `Terrestrial`, MainDiet: `Invertebrates`, MainNiche: `Invertebrates Glean Ground niche` },
+      { Species: `Gallinula chloropus`, BeakLength: 14.6, BeakWidth: 4.9, BeakDepth: 9.1, TarsusLength: 48.1, WingLength: 169.9, HandWingIndex: 32.3, Mass: 339.63, PrimaryLifestyle: `Terrestrial`, MainDiet: `Omnivore`, MainNiche: `Generalist` }
+    ];
+
+    const TRAIT_META = [
+      { key: `Mass`, label: `Body Mass`, short: `Mass`, unit: `g`, decimals: 1 },
+      { key: `BeakLength`, label: `Beak Culmen Length`, short: `Culmen`, unit: `mm`, decimals: 1 },
+      { key: `BeakWidth`, label: `Beak Width`, short: `Beak W`, unit: `mm`, decimals: 1 },
+      { key: `BeakDepth`, label: `Beak Depth`, short: `Beak D`, unit: `mm`, decimals: 1 },
+      { key: `TarsusLength`, label: `Tarsus Length`, short: `Tarsus`, unit: `mm`, decimals: 1 },
+      { key: `WingLength`, label: `Wing Length`, short: `Wing`, unit: `mm`, decimals: 1 },
+      { key: `HandWingIndex`, label: `Hand-Wing Index`, short: `HWI`, unit: ``, decimals: 1 }
+    ];
+
+    const LIFESTYLES = [`Terrestrial`, `Aquatic`, `Insessorial`, `Aerial`, `Generalist`];
+    const DIETS = [`Aquatic prey`, `Aquatic plants`, `Invertebrates`, `Omnivore`, `Terrestrial plants`];
+
+    // Runtime state
+    const state = {
+      lifestyle: `ALL`,
+      diet: `ALL`,
+      niche: `ALL`,
+      massTier: `ALL`,
+      search: ``,
+      xAxis: `BeakLength`,
+      yAxis: `TarsusLength`,
+      colorBy: `lifestyle`,
+      logAxes: false,
+      preset: `wading`,
+      speciesA: `Mycteria leucocephala`,
+      speciesB: `Alcedo atthis`,
+      sortCol: `Species`,
+      sortDir: `asc`
+    };
+
+    let scatterChart = null;
+    let nicheChart = null;
+    let paletteTokens = {};
+    let traitRanges = {};
+
+    function readTokens() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (name) => s.getPropertyValue(name).trim();
+      paletteTokens = {
+        background: get(`--background`),
+        surfaceLow: get(`--surface-container-low`),
+        surface: get(`--surface-container`),
+        onSurface: get(`--on-surface`),
+        onSurfaceVariant: get(`--on-surface-variant`),
+        outline: get(`--outline`),
+        outlineVariant: get(`--outline-variant`),
+        primary: get(`--primary`),
+        tertiary: get(`--tertiary`),
+        data1: get(`--data-1`),
+        data2: get(`--data-2`),
+        data3: get(`--data-3`),
+        data4: get(`--data-4`),
+        data5: get(`--data-5`),
+        context: get(`--data-context`),
+        fontBody: get(`--font-body`),
+        fontLabel: get(`--font-label`),
+        fontHeadline: get(`--font-headline`)
+      };
+    }
+
+    function getSeriesColor(groupName) {
+      const map = {
+        'Terrestrial': paletteTokens.data1,
+        'Aquatic': paletteTokens.data4,
+        'Insessorial': paletteTokens.data2,
+        'Aerial': paletteTokens.data3,
+        'Generalist': paletteTokens.data5,
+        'Aquatic prey': paletteTokens.data4,
+        'Aquatic plants': paletteTokens.data1,
+        'Invertebrates': paletteTokens.data2,
+        'Omnivore': paletteTokens.data3,
+        'Terrestrial plants': paletteTokens.data5
+      };
+      return map[groupName] || paletteTokens.context;
+    }
+
+    function computeTraitRanges() {
+      TRAIT_META.forEach((t) => {
+        const vals = RAW_SPECIES.map((d) => d[t.key]).slice().sort((a, b) => a - b);
+        const min = vals[0];
+        const max = vals[vals.length - 1];
+        const mid = Math.floor(vals.length / 2);
+        const median = vals.length % 2 === 0 ? (vals[mid - 1] + vals[mid]) / 2 : vals[mid];
+        traitRanges[t.key] = { min, max, median };
+      });
+    }
+
+    function getFilteredSpecies() {
+      const q = state.search.trim().toLowerCase();
+      return RAW_SPECIES.filter((d) => {
+        if (state.lifestyle !== `ALL` && d.PrimaryLifestyle !== state.lifestyle) return false;
+        if (state.diet !== `ALL` && d.MainDiet !== state.diet) return false;
+        if (state.niche !== `ALL` && d.MainNiche !== state.niche) return false;
+        if (state.massTier === `SMALL` && d.Mass >= 100) return false;
+        if (state.massTier === `MEDIUM` && (d.Mass < 100 || d.Mass > 500)) return false;
+        if (state.massTier === `LARGE` && (d.Mass <= 500 || d.Mass > 2000)) return false;
+        if (state.massTier === `GIANT` && d.Mass <= 2000) return false;
+        if (q && !d.Species.toLowerCase().includes(q) && !d.MainNiche.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function formatNum(val, decimals = 1) {
+      if (val === null || val === undefined || Number.isNaN(val)) return `—`;
+      return Number(val).toLocaleString(`en-US`, {
+        minimumFractionDigits: decimals === 0 ? 0 : 1,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatMass(g) {
+      if (g >= 1000) return formatNum(g, 1) + ` g`;
+      return formatNum(g, 1) + ` g`;
+    }
+
+    function medianOf(arr) {
+      if (!arr.length) return null;
+      const s = arr.slice().sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 === 0 ? (s[mid - 1] + s[mid]) / 2 : s[mid];
+    }
+
+    function populateStaticControls() {
+      // Lifestyle strip
+      const strip = document.getElementById(`lifestyle-strip`);
+      if (strip) {
+        const counts = { ALL: RAW_SPECIES.length };
+        LIFESTYLES.forEach((l) => {
+          counts[l] = RAW_SPECIES.filter((d) => d.PrimaryLifestyle === l).length;
+        });
+        const items = [`ALL`, ...LIFESTYLES];
+        strip.innerHTML = items.map((l) => {
+          const dot = l === `ALL` ? `` : `<span class="swatch-dot" style="background:${getSeriesColor(l)}"></span>`;
+          const pressed = state.lifestyle === l ? `true` : `false`;
+          const label = l === `ALL` ? `All` : l;
+          return `<button type="button" class="lifestyle-pill" data-lifestyle="${l}" aria-pressed="${pressed}" onclick="setLifestyle('${l}')">${dot}<span>${label}</span><span class="pill-count">${counts[l]}</span></button>`;
+        }).join(``);
+      }
+
+      // Diet select
+      const dietSel = document.getElementById(`diet-select`);
+      if (dietSel) {
+        dietSel.innerHTML = `<option value="ALL">All diets (${DIETS.length})</option>` +
+          DIETS.map((d) => `<option value="${d}">${d}</option>`).join(``);
+      }
+
+      // Niche select
+      const niches = Array.from(new Set(RAW_SPECIES.map((d) => d.MainNiche))).sort();
+      const nicheSel = document.getElementById(`niche-select`);
+      if (nicheSel) {
+        nicheSel.innerHTML = `<option value="ALL">All niches (${niches.length})</option>` +
+          niches.map((n) => `<option value="${n}">${n}</option>`).join(``);
+      }
+
+      // X/Y axis selects
+      const xSel = document.getElementById(`x-axis-select`);
+      const ySel = document.getElementById(`y-axis-select`);
+      const opts = TRAIT_META.map((t) => `<option value="${t.key}">${t.label}${t.unit ? ` (${t.unit})` : ``}</option>`).join(``);
+      if (xSel) {
+        xSel.innerHTML = opts;
+        xSel.value = state.xAxis;
+      }
+      if (ySel) {
+        ySel.innerHTML = opts;
+        ySel.value = state.yAxis;
+      }
+
+      // Species A & B selects
+      const sortedSpecies = RAW_SPECIES.slice().sort((a, b) => a.Species.localeCompare(b.Species));
+      const spOpts = sortedSpecies.map((d) => `<option value="${d.Species}">${d.Species}</option>`).join(``);
+      const selA = document.getElementById(`species-a-select`);
+      const selB = document.getElementById(`species-b-select`);
+      if (selA) {
+        selA.innerHTML = spOpts;
+        selA.value = state.speciesA;
+      }
+      if (selB) {
+        selB.innerHTML = `<option value="">None (single profile)</option>` + spOpts;
+        selB.value = state.speciesB;
+      }
+    }
+
+    function setLifestyle(l) {
+      state.lifestyle = l;
+      const pills = document.querySelectorAll(`.lifestyle-pill`);
+      pills.forEach((p) => {
+        p.setAttribute(`aria-pressed`, p.dataset.lifestyle === l ? `true` : `false`);
+      });
+      renderAll();
+    }
+
+    function handleFilterChange() {
+      const searchEl = document.getElementById(`search-input`);
+      const dietEl = document.getElementById(`diet-select`);
+      const nicheEl = document.getElementById(`niche-select`);
+      const massEl = document.getElementById(`mass-select`);
+      if (searchEl) state.search = searchEl.value;
+      if (dietEl) state.diet = dietEl.value;
+      if (nicheEl) state.niche = nicheEl.value;
+      if (massEl) state.massTier = massEl.value;
+      renderAll();
+    }
+
+    function resetAllFilters() {
+      state.lifestyle = `ALL`;
+      state.diet = `ALL`;
+      state.niche = `ALL`;
+      state.massTier = `ALL`;
+      state.search = ``;
+
+      const searchEl = document.getElementById(`search-input`);
+      const dietEl = document.getElementById(`diet-select`);
+      const nicheEl = document.getElementById(`niche-select`);
+      const massEl = document.getElementById(`mass-select`);
+      if (searchEl) searchEl.value = ``;
+      if (dietEl) dietEl.value = `ALL`;
+      if (nicheEl) nicheEl.value = `ALL`;
+      if (massEl) massEl.value = `ALL`;
+
+      const pills = document.querySelectorAll(`.lifestyle-pill`);
+      pills.forEach((p) => {
+        p.setAttribute(`aria-pressed`, p.dataset.lifestyle === `ALL` ? `true` : `false`);
+      });
+
+      renderAll();
+    }
+
+    function applyScatterPreset(preset) {
+      state.preset = preset;
+      const map = {
+        wading: { x: `BeakLength`, y: `TarsusLength`, log: false },
+        flight: { x: `WingLength`, y: `HandWingIndex`, log: false },
+        mass: { x: `Mass`, y: `BeakLength`, log: true },
+        beak: { x: `BeakWidth`, y: `BeakDepth`, log: false }
+      };
+      const cfg = map[preset];
+      if (!cfg) return;
+      state.xAxis = cfg.x;
+      state.yAxis = cfg.y;
+      state.logAxes = cfg.log;
+
+      const xEl = document.getElementById(`x-axis-select`);
+      const yEl = document.getElementById(`y-axis-select`);
+      const logEl = document.getElementById(`log-scale-toggle`);
+      if (xEl) xEl.value = cfg.x;
+      if (yEl) yEl.value = cfg.y;
+      if (logEl) logEl.checked = cfg.log;
+
+      [`wading`, `flight`, `mass`, `beak`].forEach((id) => {
+        const btn = document.getElementById(`preset-${id}`);
+        if (btn) btn.setAttribute(`aria-pressed`, id === preset ? `true` : `false`);
+      });
+
+      renderScatterChart(getFilteredSpecies());
+    }
+
+    function handleAxisChange() {
+      const xEl = document.getElementById(`x-axis-select`);
+      const yEl = document.getElementById(`y-axis-select`);
+      const colorEl = document.getElementById(`color-by-select`);
+      const logEl = document.getElementById(`log-scale-toggle`);
+      if (xEl) state.xAxis = xEl.value;
+      if (yEl) state.yAxis = yEl.value;
+      if (colorEl) state.colorBy = colorEl.value;
+      if (logEl) state.logAxes = logEl.checked;
+
+      [`wading`, `flight`, `mass`, `beak`].forEach((id) => {
+        const btn = document.getElementById(`preset-${id}`);
+        if (btn) btn.setAttribute(`aria-pressed`, `false`);
+      });
+
+      renderScatterChart(getFilteredSpecies());
+    }
+
+    function handleInspectorChange() {
+      const selA = document.getElementById(`species-a-select`);
+      const selB = document.getElementById(`species-b-select`);
+      if (selA) state.speciesA = selA.value;
+      if (selB) state.speciesB = selB.value;
+      renderInspector();
+      renderTable(getFilteredSpecies());
+      renderScatterChart(getFilteredSpecies());
+    }
+
+    function selectSpeciesA(name) {
+      state.speciesA = name;
+      const selA = document.getElementById(`species-a-select`);
+      if (selA) selA.value = name;
+      renderInspector();
+      renderTable(getFilteredSpecies());
+      renderScatterChart(getFilteredSpecies());
+    }
+
+    function selectSpeciesB(name) {
+      state.speciesB = name;
+      const selB = document.getElementById(`species-b-select`);
+      if (selB) selB.value = name;
+      renderInspector();
+      renderTable(getFilteredSpecies());
+      renderScatterChart(getFilteredSpecies());
+    }
+
+    function renderKPIs(filtered) {
+      const countEl = document.getElementById(`kpi-count`);
+      const countCapEl = document.getElementById(`kpi-count-cap`);
+      const massEl = document.getElementById(`kpi-mass`);
+      const massCapEl = document.getElementById(`kpi-mass-cap`);
+      const hwiEl = document.getElementById(`kpi-hwi`);
+      const hwiCapEl = document.getElementById(`kpi-hwi-cap`);
+      const morphEl = document.getElementById(`kpi-morph`);
+      const morphCapEl = document.getElementById(`kpi-morph-cap`);
+
+      if (!filtered.length) {
+        if (countEl) countEl.textContent = `0`;
+        if (countCapEl) countCapEl.textContent = `0 of 103 species match`;
+        if (massEl) massEl.textContent = `—`;
+        if (massCapEl) massCapEl.textContent = `No species in selection`;
+        if (hwiEl) hwiEl.textContent = `—`;
+        if (hwiCapEl) hwiCapEl.textContent = `No species in selection`;
+        if (morphEl) morphEl.textContent = `—`;
+        if (morphCapEl) morphCapEl.textContent = `No species in selection`;
+        return;
+      }
+
+      const niches = new Set(filtered.map((d) => d.MainNiche)).size;
+      const lifestyles = new Set(filtered.map((d) => d.PrimaryLifestyle)).size;
+      if (countEl) countEl.textContent = String(filtered.length);
+      if (countCapEl) countCapEl.textContent = `${filtered.length} of 103 species · ${lifestyles} lifestyle${lifestyles === 1 ? `` : `s`} · ${niches} niche${niches === 1 ? `` : `s`}`;
+
+      const masses = filtered.map((d) => d.Mass);
+      const minMass = Math.min(...masses);
+      const maxMass = Math.max(...masses);
+      const medMass = medianOf(masses);
+      if (massEl) massEl.textContent = `${formatNum(medMass, 1)} g`;
+      if (massCapEl) massCapEl.textContent = `${formatNum(minMass, 1)} g – ${formatNum(maxMass, 1)} g span`;
+
+      const meanHwi = filtered.reduce((acc, d) => acc + d.HandWingIndex, 0) / filtered.length;
+      const topHwi = filtered.reduce((best, d) => d.HandWingIndex > best.HandWingIndex ? d : best, filtered[0]);
+      if (hwiEl) hwiEl.textContent = formatNum(meanHwi, 1);
+      if (hwiCapEl) hwiCapEl.textContent = `Peak: ${topHwi.Species} (${formatNum(topHwi.HandWingIndex, 1)})`;
+
+      const meanCulmen = filtered.reduce((acc, d) => acc + d.BeakLength, 0) / filtered.length;
+      const meanTarsus = filtered.reduce((acc, d) => acc + d.TarsusLength, 0) / filtered.length;
+      const topCulmen = filtered.reduce((best, d) => d.BeakLength > best.BeakLength ? d : best, filtered[0]);
+      if (morphEl) morphEl.textContent = `${formatNum(meanCulmen, 1)} / ${formatNum(meanTarsus, 1)} mm`;
+      if (morphCapEl) morphCapEl.textContent = `Longest bill: ${topCulmen.Species} (${formatNum(topCulmen.BeakLength, 1)} mm)`;
+    }
+
+    function renderScatterChart(filtered) {
+      const countBadge = document.getElementById(`scatter-active-count`);
+      if (countBadge) countBadge.textContent = `${filtered.length} plotted`;
+
+      const legendEl = document.getElementById(`scatter-legend`);
+      const groups = state.colorBy === `lifestyle` ? LIFESTYLES : DIETS;
+      const groupKey = state.colorBy === `lifestyle` ? `PrimaryLifestyle` : `MainDiet`;
+
+      if (legendEl) {
+        legendEl.innerHTML = groups.map((g) => {
+          const n = filtered.filter((d) => d[groupKey] === g).length;
+          return `<span class="legend-item"><span class="swatch-dot" style="background:${getSeriesColor(g)}"></span><span>${g} (${n})</span></span>`;
+        }).join(``);
+      }
+
+      if (typeof Chart === `undefined`) return;
+      const canvas = document.getElementById(`scatter-canvas`);
+      if (!canvas) return;
+
+      const xMeta = TRAIT_META.find((t) => t.key === state.xAxis) || TRAIT_META[1];
+      const yMeta = TRAIT_META.find((t) => t.key === state.yAxis) || TRAIT_META[4];
+
+      const datasets = groups.map((g) => {
+        const pts = filtered.filter((d) => d[groupKey] === g).map((d) => ({
+          x: d[state.xAxis],
+          y: d[state.yAxis],
+          species: d.Species,
+          lifestyle: d.PrimaryLifestyle,
+          diet: d.MainDiet,
+          niche: d.MainNiche,
+          mass: d.Mass
+        }));
+        const col = getSeriesColor(g);
+        return {
+          label: g,
+          data: pts,
+          backgroundColor: col,
+          borderColor: paletteTokens.background,
+          borderWidth: 1.5,
+          pointRadius: (ctx) => {
+            const raw = ctx.raw;
+            if (!raw) return 5.5;
+            if (raw.species === state.speciesA || raw.species === state.speciesB) return 9;
+            return 5.5;
+          },
+          pointHoverRadius: 9,
+          pointBorderColor: (ctx) => {
+            const raw = ctx.raw;
+            if (!raw) return paletteTokens.background;
+            if (raw.species === state.speciesA) return paletteTokens.onSurface;
+            if (raw.species === state.speciesB) return paletteTokens.tertiary;
+            return paletteTokens.background;
+          },
+          pointBorderWidth: (ctx) => {
+            const raw = ctx.raw;
+            if (raw && (raw.species === state.speciesA || raw.species === state.speciesB)) return 2.5;
+            return 1.2;
+          }
+        };
+      });
+
+      if (scatterChart) {
+        scatterChart.destroy();
+      }
+
+      scatterChart = new Chart(canvas.getContext(`2d`), {
+        type: `scatter`,
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 240 },
+          onClick: (_evt, elements) => {
+            if (!elements || !elements.length) return;
+            const el = elements[0];
+            const ds = scatterChart.data.datasets[el.datasetIndex];
+            const pt = ds && ds.data[el.index];
+            if (pt && pt.species) {
+              selectSpeciesA(pt.species);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: paletteTokens.onSurface,
+              titleColor: paletteTokens.background,
+              bodyColor: paletteTokens.background,
+              titleFont: { family: paletteTokens.fontHeadline, style: `italic`, size: 13, weight: `600` },
+              bodyFont: { family: paletteTokens.fontLabel, size: 11 },
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                title: (items) => items[0]?.raw?.species || ``,
+                label: (item) => {
+                  const r = item.raw;
+                  return [
+                    `${xMeta.short}: ${formatNum(r.x, 1)} ${xMeta.unit}`,
+                    `${yMeta.short}: ${formatNum(r.y, 1)} ${yMeta.unit}`,
+                    `Mass: ${formatNum(r.mass, 1)} g`,
+                    `${r.lifestyle} · ${r.diet}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: state.logAxes ? `logarithmic` : `linear`,
+              title: {
+                display: true,
+                text: `${xMeta.label}${xMeta.unit ? ` (${xMeta.unit})` : ``}${state.logAxes ? ` [log10]` : ``}`,
+                color: paletteTokens.onSurface,
+                font: { family: paletteTokens.fontLabel, size: 11, weight: `600` }
+              },
+              grid: { color: paletteTokens.outlineVariant },
+              ticks: {
+                color: paletteTokens.onSurfaceVariant,
+                font: { family: paletteTokens.fontLabel, size: 11 }
+              }
+            },
+            y: {
+              type: state.logAxes ? `logarithmic` : `linear`,
+              title: {
+                display: true,
+                text: `${yMeta.label}${yMeta.unit ? ` (${yMeta.unit})` : ``}${state.logAxes ? ` [log10]` : ``}`,
+                color: paletteTokens.onSurface,
+                font: { family: paletteTokens.fontLabel, size: 11, weight: `600` }
+              },
+              grid: { color: paletteTokens.outlineVariant },
+              ticks: {
+                color: paletteTokens.onSurfaceVariant,
+                font: { family: paletteTokens.fontLabel, size: 11 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderInspector() {
+      const spA = RAW_SPECIES.find((d) => d.Species === state.speciesA) || RAW_SPECIES[0];
+      const spB = state.speciesB ? RAW_SPECIES.find((d) => d.Species === state.speciesB) : null;
+
+      const nameEl = document.getElementById(`insp-name-a`);
+      const massEl = document.getElementById(`insp-mass-a`);
+      const badgesEl = document.getElementById(`insp-badges-a`);
+      const cmpEl = document.getElementById(`insp-compare-summary`);
+
+      if (nameEl) nameEl.textContent = spA.Species;
+      if (massEl) massEl.textContent = `${formatNum(spA.Mass, 1)} g`;
+      if (badgesEl) {
+        badgesEl.innerHTML =
+          `<span class="eco-badge is-green">${spA.PrimaryLifestyle}</span>` +
+          `<span class="eco-badge">${spA.MainDiet}</span>` +
+          `<span class="eco-badge is-neutral">${spA.MainNiche}</span>`;
+      }
+      if (cmpEl) {
+        if (spB) {
+          const massRatio = spA.Mass / spB.Mass;
+          cmpEl.textContent = `Comparing (green) vs. ${spB.Species} (ochre · ${formatNum(spB.Mass, 1)} g, ${formatNum(massRatio, 1)}× mass ratio)`;
+        } else {
+          cmpEl.textContent = `Single species view · Select a comparison species above or Shift+click a table row`;
+        }
+      }
+
+      // Render SVG schematic comparing bill geometry (culmen x depth) & culmen/tarsus ratio
+      renderMorphSchematic(spA, spB);
+
+      // Render 7 normalized percentile / log-scaled bars
+      const barsEl = document.getElementById(`trait-bars-container`);
+      if (barsEl) {
+        barsEl.innerHTML = TRAIT_META.map((t) => {
+          const range = traitRanges[t.key];
+          const pct = (val) => {
+            if (t.key === `Mass`) {
+              const lMin = Math.log10(range.min);
+              const lMax = Math.log10(range.max);
+              return Math.max(2, Math.min(100, ((Math.log10(val) - lMin) / (lMax - lMin)) * 100));
+            }
+            return Math.max(2, Math.min(100, ((val - range.min) / (range.max - range.min)) * 100));
+          };
+          const wA = pct(spA[t.key]);
+          const wMed = pct(range.median);
+          const wB = spB ? pct(spB[t.key]) : 0;
+          const valA = `${formatNum(spA[t.key], 1)}${t.unit ? ` ${t.unit}` : ``}`;
+          const valB = spB ? `<span class="trait-val-b">/ ${formatNum(spB[t.key], 1)}</span>` : ``;
+          return `
+            <div class="trait-row">
+              <span class="mono-label">${t.short}</span>
+              <div class="trait-track" title="${t.label}: ${spA.Species} = ${valA}${spB ? `; ${spB.Species} = ${formatNum(spB[t.key], 1)} ${t.unit}` : ``} (Dataset median: ${formatNum(range.median, 1)} ${t.unit})">
+                <div class="trait-fill-a" style="width:${wA.toFixed(1)}%"></div>
+                ${spB ? `<div class="trait-fill-b" style="width:${wB.toFixed(1)}%"></div>` : ``}
+                <div class="trait-median-tick" style="left:${wMed.toFixed(1)}%"></div>
+              </div>
+              <div class="trait-vals">${valA}${valB}</div>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    function renderMorphSchematic(spA, spB) {
+      const svg = document.getElementById(`morph-schematic`);
+      const ratioLabel = document.getElementById(`schematic-ratio-label`);
+      if (!svg) return;
+
+      const ratioA = spA.BeakLength / spA.TarsusLength;
+      if (ratioLabel) {
+        ratioLabel.textContent = `Culmen ${formatNum(ratioA, 2)}× Tarsus` + (spB ? ` vs. ${formatNum(spB.BeakLength / spB.TarsusLength, 2)}×` : ``);
+      }
+
+      // Normalize bill dimensions to fit cleanly inside left half (x: 16..180)
+      const maxRefBill = Math.max(spA.BeakLength, spB ? spB.BeakLength : 0, 60);
+      const scaleBill = 135 / maxRefBill;
+
+      const drawBill = (sp, yCenter, color, opacity) => {
+        const len = Math.max(18, sp.BeakLength * scaleBill);
+        const depth = Math.max(6, Math.min(34, sp.BeakDepth * scaleBill * 1.4));
+        const x0 = 26;
+        const xTip = x0 + len;
+        return `
+          <g opacity="${opacity}">
+            <circle cx="${x0 - 8}" cy="${yCenter}" r="7" fill="${color}" opacity="0.22"></circle>
+            <polygon points="${x0},${yCenter - depth / 2} ${xTip},${yCenter} ${x0},${yCenter + depth / 2}" fill="${color}"></polygon>
+            <line x1="${x0}" y1="${yCenter}" x2="${xTip}" y2="${yCenter}" stroke="${paletteTokens.background}" stroke-width="1" opacity="0.6"></line>
+          </g>
+        `;
+      };
+
+      // Right half (x: 205..345): Proportional Tarsus vs Wing bars
+      const maxLimb = Math.max(spA.WingLength, spB ? spB.WingLength : 0, 120);
+      const scaleLimb = 115 / maxLimb;
+
+      const tarsusA = Math.max(6, spA.TarsusLength * scaleLimb);
+      const wingA = Math.max(14, spA.WingLength * scaleLimb);
+      const tarsusB = spB ? Math.max(6, spB.TarsusLength * scaleLimb) : 0;
+      const wingB = spB ? Math.max(14, spB.WingLength * scaleLimb) : 0;
+
+      svg.innerHTML = `
+        <text x="18" y="16" fill="${paletteTokens.secondary}" font-family="${paletteTokens.fontLabel}" font-size="10">BILL PROFILE (LENGTH &times; DEPTH)</text>
+        <text x="204" y="16" fill="${paletteTokens.secondary}" font-family="${paletteTokens.fontLabel}" font-size="10">TARSUS vs. WING SCALE</text>
+        <line x1="190" y1="8" x2="190" y2="104" stroke="${paletteTokens.outlineVariant}" stroke-width="1" stroke-dasharray="3 3"></line>
+        ${spB ? drawBill(spB, 76, paletteTokens.data2, 0.88) : ``}
+        ${drawBill(spA, spB ? 44 : 58, paletteTokens.data1, 0.95)}
+        <text x="18" y="102" fill="${paletteTokens.onSurfaceVariant}" font-family="${paletteTokens.fontLabel}" font-size="10">
+          ${spA.BeakLength}×${spA.BeakDepth} mm${spB ? ` vs ${spB.BeakLength}×${spB.BeakDepth} mm` : ``}
+        </text>
+
+        <text x="204" y="42" fill="${paletteTokens.onSurfaceVariant}" font-family="${paletteTokens.fontLabel}" font-size="10">Tarsus</text>
+        <rect x="248" y="32" width="${tarsusA.toFixed(1)}" height="8" rx="3" fill="${paletteTokens.data1}"></rect>
+        ${spB ? `<rect x="248" y="42" width="${tarsusB.toFixed(1)}" height="6" rx="2" fill="${paletteTokens.data2}"></rect>` : ``}
+
+        <text x="204" y="76" fill="${paletteTokens.onSurfaceVariant}" font-family="${paletteTokens.fontLabel}" font-size="10">Wing</text>
+        <rect x="248" y="66" width="${wingA.toFixed(1)}" height="8" rx="3" fill="${paletteTokens.data1}"></rect>
+        ${spB ? `<rect x="248" y="76" width="${wingB.toFixed(1)}" height="6" rx="2" fill="${paletteTokens.data2}"></rect>` : ``}
+
+        <text x="204" y="102" fill="${paletteTokens.onSurfaceVariant}" font-family="${paletteTokens.fontLabel}" font-size="10">
+          HWI ${spA.HandWingIndex}${spB ? ` vs ${spB.HandWingIndex}` : ``}
+        </text>
+      `;
+    }
+
+    function renderNicheChart() {
+      if (typeof Chart === `undefined`) return;
+      const canvas = document.getElementById(`niche-canvas`);
+      if (!canvas) return;
+      const metricSel = document.getElementById(`niche-metric-select`);
+      const metric = metricSel ? metricSel.value : `count`;
+
+      const filtered = getFilteredSpecies();
+      const source = filtered.length ? filtered : RAW_SPECIES;
+      const allNiches = Array.from(new Set(RAW_SPECIES.map((d) => d.MainNiche)));
+
+      const rows = allNiches.map((niche) => {
+        const sub = source.filter((d) => d.MainNiche === niche);
+        let val = 0;
+        if (metric === `count`) {
+          val = sub.length;
+        } else if (sub.length) {
+          val = sub.reduce((acc, d) => acc + d[metric], 0) / sub.length;
+        }
+        return {
+          niche,
+          shortNiche: niche.replace(` niche`, ``),
+          count: sub.length,
+          val
+        };
+      }).sort((a, b) => b.val - a.val);
+
+      if (nicheChart) {
+        nicheChart.destroy();
+      }
+
+      nicheChart = new Chart(canvas.getContext(`2d`), {
+        type: `bar`,
+        data: {
+          labels: rows.map((r) => r.shortNiche),
+          datasets: [{
+            label: metric,
+            data: rows.map((r) => r.val),
+            backgroundColor: rows.map((r) => {
+              if (state.niche === r.niche) return paletteTokens.data2;
+              return r.count > 0 ? paletteTokens.data1 : paletteTokens.context;
+            }),
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          indexAxis: `y`,
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 220 },
+          onClick: (_evt, elements) => {
+            if (!elements || !elements.length) return;
+            const idx = elements[0].index;
+            const clickedNiche = rows[idx]?.niche;
+            if (!clickedNiche) return;
+            state.niche = state.niche === clickedNiche ? `ALL` : clickedNiche;
+            const nicheSel = document.getElementById(`niche-select`);
+            if (nicheSel) nicheSel.value = state.niche;
+            renderAll();
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: paletteTokens.onSurface,
+              titleColor: paletteTokens.background,
+              bodyColor: paletteTokens.background,
+              bodyFont: { family: paletteTokens.fontLabel, size: 11 },
+              callbacks: {
+                label: (ctx) => {
+                  const row = rows[ctx.dataIndex];
+                  if (metric === `count`) return `${row.count} species`;
+                  return `Mean: ${formatNum(row.val, 1)} (${row.count} spp.)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: paletteTokens.outlineVariant },
+              ticks: {
+                color: paletteTokens.onSurfaceVariant,
+                font: { family: paletteTokens.fontLabel, size: 11 }
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: {
+                color: paletteTokens.onSurface,
+                font: { family: paletteTokens.fontLabel, size: 10.5 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderMatrix() {
+      const container = document.getElementById(`matrix-container`);
+      if (!container) return;
+
+      const shortDiet = {
+        'Aquatic prey': `Aq. Prey`,
+        'Aquatic plants': `Aq. Plants`,
+        'Invertebrates': `Inverts`,
+        'Omnivore': `Omnivore`,
+        'Terrestrial plants': `Terr. Plants`
+      };
+
+      const maxCount = Math.max(
+        ...LIFESTYLES.flatMap((l) => DIETS.map((d) => RAW_SPECIES.filter((r) => r.PrimaryLifestyle === l && r.MainDiet === d).length))
+      );
+
+      let html = `<table class="matrix-table"><thead><tr><th>Lifestyle \\ Diet</th>`;
+      DIETS.forEach((d) => {
+        html += `<th>${shortDiet[d]}</th>`;
+      });
+      html += `</tr></thead><tbody>`;
+
+      LIFESTYLES.forEach((l) => {
+        html += `<tr><th class="row-head">${l}</th>`;
+        DIETS.forEach((d) => {
+          const count = RAW_SPECIES.filter((r) => r.PrimaryLifestyle === l && r.MainDiet === d).length;
+          let cls = `is-zero`;
+          if (count > 0) {
+            const ratio = count / maxCount;
+            if (ratio >= 0.4) cls = `is-high`;
+            else if (ratio >= 0.14) cls = `is-mid`;
+            else cls = `is-low`;
+          }
+          const isSelected = state.lifestyle === l && state.diet === d ? ` is-selected` : ``;
+          if (count === 0) {
+            html += `<td><button type="button" class="matrix-cell-btn is-zero" disabled aria-label="${l} and ${d}: 0 species">0</button></td>`;
+          } else {
+            html += `<td><button type="button" class="matrix-cell-btn ${cls}${isSelected}" onclick="toggleMatrixFilter('${l}', '${d}')" aria-label="Filter by ${l} and ${d}: ${count} species">${count}</button></td>`;
+          }
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+    }
+
+    function toggleMatrixFilter(lifestyle, diet) {
+      if (state.lifestyle === lifestyle && state.diet === diet) {
+        state.lifestyle = `ALL`;
+        state.diet = `ALL`;
+      } else {
+        state.lifestyle = lifestyle;
+        state.diet = diet;
+      }
+
+      const dietSel = document.getElementById(`diet-select`);
+      if (dietSel) dietSel.value = state.diet;
+
+      const pills = document.querySelectorAll(`.lifestyle-pill`);
+      pills.forEach((p) => {
+        p.setAttribute(`aria-pressed`, p.dataset.lifestyle === state.lifestyle ? `true` : `false`);
+      });
+
+      renderAll();
+    }
+
+    function sortTable(col) {
+      if (state.sortCol === col) {
+        state.sortDir = state.sortDir === `asc` ? `desc` : `asc`;
+      } else {
+        state.sortCol = col;
+        state.sortDir = col === `Species` || col === `PrimaryLifestyle` || col === `MainDiet` || col === `MainNiche` ? `asc` : `desc`;
+      }
+
+      document.querySelectorAll(`.sort-btn`).forEach((btn) => {
+        const ind = btn.querySelector(`.sort-ind`);
+        if (btn.dataset.col === state.sortCol) {
+          btn.setAttribute(`aria-sort`, state.sortDir === `asc` ? `ascending` : `descending`);
+          if (ind) ind.textContent = state.sortDir === `asc` ? `↑` : `↓`;
+        } else {
+          btn.setAttribute(`aria-sort`, `none`);
+          if (ind) ind.textContent = ``;
+        }
+      });
+
+      renderTable(getFilteredSpecies());
+    }
+
+    function renderTable(filtered) {
+      const heading = document.getElementById(`table-heading`);
+      const emptyEl = document.getElementById(`table-empty-state`);
+      const wrapEl = document.getElementById(`table-wrapper`);
+      const tbody = document.getElementById(`species-tbody`);
+      const copyBtn = document.getElementById(`btn-copy-csv`);
+
+      if (heading) heading.textContent = `Species Reference Table (${filtered.length})`;
+      if (copyBtn) copyBtn.disabled = filtered.length === 0;
+
+      if (!filtered.length) {
+        if (emptyEl) emptyEl.hidden = false;
+        if (wrapEl) wrapEl.hidden = true;
+        return;
+      }
+
+      if (emptyEl) emptyEl.hidden = true;
+      if (wrapEl) wrapEl.hidden = false;
+
+      const sorted = filtered.slice().sort((a, b) => {
+        const va = a[state.sortCol];
+        const vb = b[state.sortCol];
+        let cmp = 0;
+        if (typeof va === `number` && typeof vb === `number`) {
+          cmp = va - vb;
+        } else {
+          cmp = String(va).localeCompare(String(vb));
+        }
+        return state.sortDir === `asc` ? cmp : -cmp;
+      });
+
+      if (tbody) {
+        tbody.innerHTML = sorted.map((d) => {
+          let rowCls = ``;
+          if (d.Species === state.speciesA) rowCls = `is-active-a`;
+          else if (d.Species === state.speciesB) rowCls = `is-active-b`;
+          return `
+            <tr class="${rowCls}" onclick="handleRowClick(event, '${d.Species}')">
+              <td class="td-species">${d.Species}</td>
+              <td class="td-num">${formatNum(d.Mass, 1)}</td>
+              <td class="td-num">${formatNum(d.BeakLength, 1)}</td>
+              <td class="td-num">${formatNum(d.BeakWidth, 1)}</td>
+              <td class="td-num">${formatNum(d.BeakDepth, 1)}</td>
+              <td class="td-num">${formatNum(d.TarsusLength, 1)}</td>
+              <td class="td-num">${formatNum(d.WingLength, 1)}</td>
+              <td class="td-num">${formatNum(d.HandWingIndex, 1)}</td>
+              <td class="td-tag"><span class="swatch-dot" style="background:${getSeriesColor(d.PrimaryLifestyle)}; margin-right:6px;"></span>${d.PrimaryLifestyle}</td>
+              <td class="td-tag">${d.MainDiet}</td>
+              <td class="td-tag">${d.MainNiche}</td>
+            </tr>
+          `;
+        }).join(``);
+      }
+    }
+
+    function handleRowClick(evt, speciesName) {
+      if (evt && evt.shiftKey) {
+        selectSpeciesB(speciesName);
+      } else {
+        selectSpeciesA(speciesName);
+      }
+    }
+
+    function copyFilteredCSV() {
+      const filtered = getFilteredSpecies();
+      const statusEl = document.getElementById(`copy-status`);
+      if (!filtered.length) return;
+
+      const header = `Species,Beak.Length_Culmen,Beak.Width,Beak.Depth,Tarsus.Length,Wing.Length,Hand-Wing.Index,Mass,Primary.Lifestyle,MainDiet,MainNiche`;
+      const lines = filtered.map((d) => [
+        `"${d.Species}"`,
+        d.BeakLength,
+        d.BeakWidth,
+        d.BeakDepth,
+        d.TarsusLength,
+        d.WingLength,
+        d.HandWingIndex,
+        d.Mass,
+        `"${d.PrimaryLifestyle}"`,
+        `"${d.MainDiet}"`,
+        `"${d.MainNiche}"`
+      ].join(`,`));
+      const csv = [header, ...lines].join(`\n`);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(csv).then(() => {
+          if (statusEl) statusEl.textContent = `Copied ${filtered.length} rows as CSV`;
+        }).catch(() => {
+          if (statusEl) statusEl.textContent = `CSV ready (${filtered.length} rows)`;
+        });
+      } else {
+        if (statusEl) statusEl.textContent = `Clipboard unavailable in sandbox`;
+      }
+    }
+
+    function renderAll() {
+      const filtered = getFilteredSpecies();
+      renderKPIs(filtered);
+      renderScatterChart(filtered);
+      renderInspector();
+      renderNicheChart();
+      renderMatrix();
+      renderTable(filtered);
+    }
+
+    document.addEventListener(`DOMContentLoaded`, () => {
+      readTokens();
+      computeTraitRanges();
+      populateStaticControls();
+      renderAll();
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
